@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>iPlant.id — Admin Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  
+  <style>
+    /* 🎨 CSS GLOBAL VARIABLES & RESET */
+    :root{
+      --bg: #fbfdfb;
+      --card: #ffffff;
+      --green-700: #214d2f; /* dark green for headers */
+      --green-600: #2e7d32;
+      --green-200: #e8f3e9; /* very light */
+      --label-green: #375a3a;
+      --accent: #f6a623; /* orange for pending */
+      --danger: #e86b67; /* red expired */
+      --success: #4caf50; /* green for paid */
+      --muted: #6b6b6b;
+      --radius: 12px;
+      --shadow: 0 6px 18px rgba(30,50,30,0.06);
+      --max-width: 1200px;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%; margin:0; font-family:'Poppins',system-ui,Segoe UI,Roboto,Helvetica,Arial; background:var(--bg); color:#1b1b1b}
+    a{color:inherit; text-decoration:none}
+
+    /* Layout wrapper */
+    .app {
+      min-height:100vh;
+      display:flex;
+      align-items:flex-start; /* start at top for dashboard */
+      justify-content:center;
+      padding:40px 24px;
+    }
+
+    /* Wrapper untuk halaman login */
+    .login-wrapper {
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      min-height:100vh; /* Agar login di tengah layar */
+      width:100%;
+      position:absolute;
+      top:0;left:0;
+      padding:24px;
+      z-index:100;
+      background:var(--bg);
+    }
+    .login-wrapper:not(.active) {
+      display:none;
+    }
+
+    /* Wrapper untuk Dashboard/Menu */
+    .dashboard-wrapper {
+      width:100%;
+      max-width:var(--max-width);
+      display:none; /* Sembunyikan default */
+      grid-template-columns:260px 1fr;
+      gap:28px;
+      align-items:start;
+    }
+    .dashboard-wrapper.active {
+      display:grid;
+    }
+
+    /* SIDEBAR */
+    .sidebar {
+      background:var(--card);
+      border-radius:16px;
+      padding:28px 20px;
+      box-shadow:var(--shadow);
+      height: calc(100vh - 80px); 
+      overflow: hidden; 
+      position:sticky;
+      top:40px;
+      display:flex;
+      flex-direction:column;
+      gap:18px;
+    }
+
+    .brand {
+      display:flex;
+      align-items:center;
+      gap:12px;
+    }
+    /* Logo Image Styling (Small) */
+    .brand .logo-img-small {
+      width:46px;
+      height:46px;
+      border-radius:8px;
+      object-fit: contain; /* Agar gambar tidak terpotong */
+    }
+    .brand h1{font-size:20px;margin:0;color:var(--green-700);font-weight:700}
+
+    .nav {
+      margin-top:6px;
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+      flex-grow: 1; /* Memastikan Nav mengisi ruang antara logo dan footer */
+  overflow-y: auto; /* Mengaktifkan scroll jika menu terlalu panjang */
+  padding-right: 4px;
+    }
+    .nav a {
+      display:flex;align-items:center;gap:12px;padding:12px 10px;border-radius:10px;color:#3b4b3b;font-weight:600;
+      transition: all 0.2s ease;
+    }
+    .nav a.active{
+      background:var(--green-200); color:var(--green-700);
+      border-left:4px solid var(--green-600);
+    }
+    .nav a:hover{background:#f2f7f2}
+
+    .sidebar .footer {
+      margin-top:auto;
+      font-size:13px;color:var(--muted);
+    }
+
+    /* MAIN CONTENT */
+    .main {
+      display:flex;
+      flex-direction:column;
+      gap:22px;
+      width:100%; 
+    }
+
+    .topbar {
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:16px;
+    }
+    .page-title {
+      display:flex;
+      align-items:center;
+      gap:18px;
+    }
+    .page-title h2{margin:0;font-size:36px; color: #111; letter-spacing:-0.5px;}
+    .top-actions {
+      display:flex;gap:12px;align-items:center;
+    }
+    .hamburger{
+      width:44px;height:44px;border-radius:10px;background:var(--card);box-shadow:var(--shadow);display:none;align-items:center;justify-content:center;cursor:pointer;
+      font-size: 24px; 
+    }
+    .user {
+      display:flex;gap:12px;align-items:center;font-weight:600;
+    }
+
+    /* Cards row */
+    .cards {
+      display:grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap:16px;
+    }
+    .card {
+      background:var(--card);
+      border-radius:14px;
+      padding:18px;
+      box-shadow:var(--shadow);
+      border:1px solid rgba(30,80,30,0.04);
+    }
+    .card .label { color:var(--label-green); font-weight:600; margin-bottom:6px; }
+    .card .value { font-size:22px; font-weight:800; color:var(--green-700); }
+
+    /* Chart card */
+    .chart-card {
+      grid-column: 1 / -1;
+      padding:20px;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+    .chart-wrap {
+      background:linear-gradient(180deg,#f6fbf6, #f3faf3);
+      border-radius:12px; padding:18px; min-height:180px; border:1px solid rgba(46,125,50,0.08);
+      display:flex;align-items:center;justify-content:center;
+    }
+
+    /* Recent orders list */
+    .section-title { font-weight:700; color:#555; margin-bottom:10px; font-size:16px; font-style:italic;}
+    .orders {
+      display:flex;flex-direction:column;gap:12px;padding:10px 0 40px 0;
+    }
+
+    .order-item {
+      display:flex;justify-content:space-between;align-items:center;
+      background:var(--card);
+      padding:18px;border-radius:14px;border:1px solid rgba(46,125,50,0.07);box-shadow:var(--shadow);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .order-item:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(30,50,30,0.1);
+    }
+    .order-left { display:flex;flex-direction:column;gap:8px;}
+    .order-left .title { color:var(--green-700); font-weight:700; font-size:17px;}
+    .order-left .meta { color:var(--muted); font-weight:500; font-size:14px; }
+
+    .badge {
+      padding:10px 14px;border-radius:10px;font-weight:700; min-width:110px;text-align:center;
+      box-shadow:0 6px 18px rgba(0,0,0,0.06);
+    }
+    .badge.pending { background:var(--accent); color:#2b1600; }
+    .badge.expired { background:var(--danger); color:#fff; }
+    .badge.paid { background:var(--success); color:#fff; }
+
+    /* LOGIN PAGE */
+    .login {
+      width:100%;
+      max-width:720px;
+      display:flex;
+      gap:40px;
+      align-items:center;
+      padding:40px;
+      background:var(--card);
+      box-shadow:var(--shadow);
+      border-radius:16px;
+    }
+    .login .illustration { flex:1; display:flex;align-items:center;justify-content:center; }
+    /* Logo Image Styling (Large) */
+    .login .illustration .logo-img-large{ 
+      width:140px;
+      height:140px;
+      border-radius:20px;
+      object-fit: contain; /* Agar gambar tidak terpotong */
+    }
+    .login .form { flex:1; }
+    .form h3{margin:0 0 14px 0;color:var(--green-700)}
+    .form label{display:block;margin-bottom:6px;color:#3d5a3d;font-weight:600}
+    
+    /* INPUT & BUTTONS */
+    .form-control {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(46,125,50,0.12);
+      margin-bottom: 12px;
+      font-size: 15px;
+      transition: border-color 0.2s ease;
+    }
+    .form-control:focus {
+      outline: none;
+      border-color: var(--green-600);
+      box-shadow: 0 0 0 2px rgba(46,125,50,0.1);
+    }
+
+    .btn {
+      display:inline-block;padding:12px 22px;border-radius:12px;background:var(--green-700); color:#fff;font-weight:700;border:none;cursor:pointer;
+      transition: background-color 0.2s ease, transform 0.1s ease;
+    }
+    .btn:hover {
+      background: var(--green-600);
+    }
+    .btn:active {
+      transform: scale(0.98);
+    }
+    .btn-secondary {
+      background: transparent;
+      color: var(--green-700);
+      border: 1px solid var(--green-600);
+    }
+    .btn-secondary:hover {
+      background: var(--green-200);
+    }
+    .btn-danger {
+      background: var(--danger);
+    }
+    .btn-danger:hover {
+      background: #d9534f;
+    }
+
+    /* TABLE STYLES */
+    .table-container {
+      background: var(--card);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      overflow-x: auto; 
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 600px; 
+    }
+    th, td {
+      padding: 16px 20px;
+      text-align: left;
+      border-bottom: 1px solid rgba(46,125,50,0.07);
+    }
+    th {
+      background: var(--green-200);
+      color: var(--green-700);
+      font-weight: 600;
+    }
+    tr:last-child td {
+      border-bottom: none;
+    }
+    tr:hover td {
+      background: rgba(232,243,233,0.3);
+    }
+    
+    /* UTILITIES */
+    .muted{color:var(--muted)}
+    .small{font-size:13px}
+    .form-group {
+      margin-bottom: 20px;
+    }
+    .form-group label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 600;
+      color: var(--label-green);
+    }
+    .action-buttons {
+      display: flex;
+      gap: 10px;
+    }
+    .btn-sm {
+      padding: 8px 16px;
+      font-size: 14px;
+    }
+    
+    /* PAGE SWITCHING */
+    .page-content {
+      display: none;
+    }
+    .page-content.active {
+      display: block;
+    }
+
+    /* 📱 RESPONSIVE DESIGN */
+    @media (max-width:1100px){
+      .dashboard-wrapper{grid-template-columns: 220px 1fr; gap:18px}
+      .cards{grid-template-columns: repeat(2,1fr)}
+    }
+
+    @media(max-width: 880px){
+      .dashboard-wrapper{grid-template-columns: 1fr}
+      .sidebar{
+        width:260px; 
+        position:fixed;
+        left:-280px; 
+        top:0;
+        bottom:0;
+        height:100vh;
+        z-index:99;
+        transition:left 0.3s ease;
+        box-shadow: 8px 0 16px rgba(0,0,0,0.1);
+      }
+      .sidebar.open{
+        left:0;
+      }
+      .hamburger{display: inline-flex;} /* Show on mobile */
+      .app{padding: 24px 16px;}
+    }
+    @media(min-width: 881px) {
+      .hamburger {display:none;} /* Hide on desktop */
+    }
+    @media (max-width: 600px) {
+      .login { padding: 30px 20px; }
+      .login .illustration {display: none;}
+      .cards{grid-template-columns: 1fr}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+
+    <div id="login-wrapper" class="login-wrapper active">
+      <div class="login" role="form" aria-labelledby="login-title">
+        <div class="illustration">
+          <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRLl7Vb176rCj4umEcyfOQOkZKIn9eKWNDH3Q&s" alt="iPlant.id Logo" class="logo-img-large">
+        </div>
+
+        <div class="form">
+          <h3 id="login-title">Masuk ke iPlant.id</h3>
+          <div class="form-group">
+            <label for="email">Email</label>
+            <input id="email" type="email" placeholder="you@domain.com" class="form-control" value="admin@iplant.id" />
+          </div>
+          <div class="form-group">
+            <label for="pwd">Password</label>
+            <input id="pwd" type="password" placeholder="••••••••" class="form-control" value="admin123" />
+          </div>
+          <div style="margin-top:8px; display:flex; gap:12px; align-items:center">
+            <button class="btn" onclick="doLogin()">Login</button>
+            <div class="muted small">Belum punya akun? <a href="#" onclick="alert('Hubungi super admin')">Daftar</a></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <div id="dashboard-wrapper" class="dashboard-wrapper">
+
+      <aside class="sidebar" role="navigation" aria-label="Sidebar utama">
+        <div class="brand">
+          <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRLl7Vb176rCj4umEcyfOQOkZKIn9eKWNDH3Q&s" alt="iPlant.id Logo" class="logo-img-small">
+          <div>
+            <h1>iPlant.id</h1>
+            <div class="small muted">Admin Dashboard</div>
+          </div>
+        </div>
+
+        <nav class="nav" aria-label="Main menu">
+          <a href="#" class="nav-link active" data-page="dashboard" onclick="openPage(event,'dashboard')">Dashboard</a>
+          <a href="#" class="nav-link" data-page="orders" onclick="openPage(event,'orders')">Orders</a>
+          <a href="#" class="nav-link" data-page="products" onclick="openPage(event,'products')">Products</a>
+          <a href="#" class="nav-link" data-page="stock" onclick="openPage(event,'stock')">Stok</a>
+          <a href="#" class="nav-link" data-page="blogs" onclick="openPage(event,'blogs')">Blogs</a>
+          <a href="#" class="nav-link" data-page="admin" onclick="openPage(event,'admin')">Admin</a>
+          <a href="#" class="nav-link" data-page="members" onclick="openPage(event,'members')">Member</a>
+          <a href="#" class="nav-link" data-page="settings" onclick="openPage(event,'settings')">Settings</a>
+        </nav>
+
+        <div class="footer">
+          <div class="small muted">Logged in as</div>
+          <div style="font-weight:700;margin-top:6px">Admin</div>
+          <div style="margin-top:14px;font-size:13px;color:#8b8b8b">iPlant © 2025</div>
+        </div>
+      </aside>
+
+      <main class="main" id="main">
+
+        <div class="topbar">
+          <div class="page-title">
+            <h2 id="page-heading">Dashboard</h2>
+            <div class="muted small">Overview & recent activity</div>
+          </div>
+
+          <div class="top-actions">
+            <div class="hamburger" title="Menu" aria-label="Toggle menu">☰</div>
+            <div class="user">Hi, <strong>Admin</strong></div>
+            <button class="btn" onclick="doLogout()">Logout</button>
+          </div>
+        </div>
+
+        <section id="page-dashboard" class="page-content active">
+
+          <div class="cards" aria-hidden="false">
+            <div class="card">
+              <div class="label">Orders</div>
+              <div class="value">2</div>
+            </div>
+            <div class="card">
+              <div class="label">Pendapatan</div>
+              <div class="value">Rp 271T</div>
+            </div>
+            <div class="card">
+              <div class="label">Products</div>
+              <div class="value">1298</div>
+            </div>
+          </div>
+
+          <div class="chart-card card">
+            <div style="font-weight:700;font-size:18px;color:var(--label-green)">Pendapatan (30 hari)</div>
+            <div class="chart-wrap" aria-hidden="true">
+              <svg width="95%" height="140" viewBox="0 0 800 140" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Grafik pendapatan">
+                <rect rx="10" x="0" y="0" width="800" height="140" fill="#f3faf3"/>
+                <polyline points="40,110 120,60 200,80 280,55 360,75 440,40 520,70 600,50 680,30" fill="none" stroke="#9adc32" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+          </div>
+
+          <div>
+            <div class="section-title">Recent Orders</div>
+            <div class="orders" role="list">
+              <div class="order-item" role="listitem">
+                <div class="order-left">
+                  <div class="title">#IPLANT4934 • Mawar Impor</div>
+                  <div class="meta">20 Okt 2025 • Rp 167.045</div>
+                </div>
+                <div>
+                  <div class="badge pending" aria-label="Belum bayar">Belum bayar</div>
+                </div>
+              </div>
+
+              <div class="order-item" role="listitem">
+                <div class="order-left">
+                  <div class="title">#IPLANT4933 • Tillandsia</div>
+                  <div class="meta">20 Okt 2025 • Rp 92.041</div>
+                </div>
+                <div>
+                  <div class="badge expired" aria-label="Expired">Expired</div>
+                </div>
+              </div>
+              
+              <div class="order-item" role="listitem">
+                <div class="order-left">
+                  <div class="title">#IPLANT4932 • Bonsai Mini</div>
+                  <div class="meta">19 Okt 2025 • Rp 350.000</div>
+                </div>
+                <div>
+                  <div class="badge paid" aria-label="Paid">Paid</div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+        </section>
+
+        <section id="page-orders" class="page-content">
+
+          <div class="cards" style="margin-bottom:6px">
+            <div class="card">
+              <div class="label">Total Orders</div>
+              <div class="value">123</div>
+            </div>
+            <div class="card">
+              <div class="label">Paid Orders</div>
+              <div class="value">98</div>
+            </div>
+            <div class="card">
+              <div class="label">Pending Orders</div>
+              <div class="value">25</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="section-title">Semua Orders</div>
+            <div class="table-container">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Order ID</th>
+                    <th>Customer</th>
+                    <th>Date</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>#IPLANT4935</td>
+                    <td>Budi</td>
+                    <td>21 Okt 2025</td>
+                    <td>Rp 180.000</td>
+                    <td><div class="badge paid">Paid</div></td>
+                    <td>
+                      <div class="action-buttons">
+                        <button class="btn btn-sm" onclick="alert('View Order #IPLANT4935')">View</button>
+                        <button class="btn btn-sm btn-secondary" onclick="alert('Edit Order #IPLANT4935')">Edit</button>
+                      </div>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>#IPLANT4934</td>
+                    <td>Citra</td>
+                    <td>20 Okt 2025</td>
+                    <td>Rp 167.045</td>
+                    <td><div class="badge pending">Pending</div></td>
+                    <td>
+                      <div class="action-buttons">
+                        <button class="btn btn-sm" onclick="alert('View Order #IPLANT4934')">View</button>
+                        <button class="btn btn-sm btn-secondary" onclick="alert('Edit Order #IPLANT4934')">Edit</button>
+                      </div>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>#IPLANT4933</td>
+                    <td>Dewi</td>
+                    <td>20 Okt 2025</td>
+                    <td>Rp 92.041</td>
+                    <td><div class="badge expired">Expired</div></td>
+                    <td>
+                      <div class="action-buttons">
+                        <button class="btn btn-sm" onclick="alert('View Order #IPLANT4933')">View</button>
+                        <button class="btn btn-sm btn-secondary" onclick="alert('Edit Order #IPLANT4933')">Edit</button>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </section>
+
+        <section id="page-products" class="page-content">
+          <div class="card">
+            <h3 style="margin:0;color:var(--green-700)">Products Management</h3>
+            <p class="muted">Kelola semua produk di sini. Anda dapat menambahkan fitur tambah/edit produk.</p>
+            <button class="btn" style="margin-top:10px" onclick="openPage(null,'product-detail')">+ Tambah Produk Baru</button>
+          </div>
+          
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nama Produk</th>
+                  <th>Stok</th>
+                  <th>Harga</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Mawar Impor</td>
+                  <td>120</td>
+                  <td>Rp 150.000</td>
+                  <td><button class="btn btn-sm btn-secondary" onclick="openPage(null,'product-detail')">Edit</button></td>
+                </tr>
+                <tr>
+                  <td>Tillandsia</td>
+                  <td>35</td>
+                  <td>Rp 80.000</td>
+                  <td><button class="btn btn-sm btn-secondary" onclick="openPage(null,'product-detail')">Edit</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="page-product-detail" class="page-content">
+          <div class="card">
+            <h3 style="margin:0 0 20px 0;color:var(--green-700)">Product Detail</h3>
+
+            <div class="form-group">
+              <label for="product-name">Nama Produk</label>
+              <input id="product-name" type="text" placeholder="Masukkan nama produk" class="form-control" value="Mawar Impor">
+            </div>
+
+            <div class="form-group">
+              <label for="product-price">Harga</label>
+              <input id="product-price" type="number" placeholder="Harga Jual" class="form-control" value="150000">
+            </div>
+
+            <div class="form-group">
+              <label for="product-stock">Stok Awal</label>
+              <input id="product-stock" type="number" placeholder="Jumlah stok" class="form-control" value="120">
+            </div>
+
+            <div class="form-group">
+              <label for="product-desc">Deskripsi</label>
+              <textarea id="product-desc" class="form-control" rows="5">Mawar impor dengan warna merah elegan...</textarea>
+            </div>
+            
+            <button class="btn" style="width:100%">Simpan Produk</button>
+          </div>
+        </section>
+
+        <section id="page-stock" class="page-content">
+          <div class="card">
+            <h3 style="margin:0;color:var(--green-700)">Stok / Inventory</h3>
+            <p class="muted">Halaman ini menampilkan detail stok dari semua produk.</p>
+          </div>
+          
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nama Produk</th>
+                  <th>Stok Saat Ini</th>
+                  <th>Threshold</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Mawar Impor</td>
+                  <td>120</td>
+                  <td><span style="color:var(--green-700);font-weight:600">20</span></td>
+                  <td><button class="btn btn-sm btn-secondary">Update Stok</button></td>
+                </tr>
+                <tr>
+                  <td>Tillandsia</td>
+                  <td><span style="color:var(--danger);font-weight:600">35</span></td>
+                  <td>100</td>
+                  <td><button class="btn btn-sm btn-secondary">Update Stok</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="page-blogs" class="page-content">
+          <div class="card">
+            <h3 style="margin:0;color:var(--green-700)">Blogs Management</h3>
+
+            <div id="blog-list" style="display:flex;flex-direction:column;gap:16px;margin-top:20px">
+
+              <div class="order-item">
+                <div style="display:flex;gap:16px;align-items:center">
+                  <img src="https://via.placeholder.com/80" style="width:80px;height:80px;border-radius:12px;object-fit:cover" alt="Blog Image">
+                  <div>
+                    <div style="font-weight:700;color:var(--green-700)">Tanaman Udara Tillandsia</div>
+                    <div class="muted small">10 Nov 2023 • **Published**</div>
+                  </div>
+                </div>
+                <button class="btn" onclick="openPage(null,'blog-detail')">Edit</button>
+              </div>
+
+              <div class="order-item">
+                <div style="display:flex;gap:16px;align-items:center">
+                  <img src="https://via.placeholder.com/80" style="width:80px;height:80px;border-radius:12px;object-fit:cover" alt="Blog Image">
+                  <div>
+                    <div style="font-weight:700;color:var(--green-700)">Rempah Eropa Bisa Kamu Tanam</div>
+                    <div class="muted small">9 Nov 2023 • **Draft**</div>
+                  </div>
+                </div>
+                <button class="btn" onclick="openPage(null,'blog-detail')">Edit</button>
+              </div>
+
+            </div>
+
+            <button class="btn" style="margin-top:22px;width:100%" onclick="openPage(null,'blog-detail')">
+              + Add Blog
+            </button>
+          </div>
+        </section>
+
+        <section id="page-blog-detail" class="page-content">
+          <div class="card">
+            <h3 style="margin:0 0 20px 0;color:var(--green-700)">Blog Details</h3>
+
+            <div class="form-group">
+              <label class="muted small">Title</label>
+              <input type="text" placeholder="Blog title" class="form-control" value="Tanaman Udara Tillandsia">
+            </div>
+
+            <div class="form-group">
+              <label class="muted small">Description</label>
+              <textarea placeholder="Blog description" class="form-control" style="height:120px">Tillandsia adalah tanaman unik yang tidak memerlukan tanah...</textarea>
+            </div>
+
+            <div class="form-group">
+              <label class="muted small">Upload Image</label>
+              <input type="file" id="blog-image-upload" class="form-control" style="padding:10px 14px;">
+              <div class="muted small" style="margin-top:8px;">
+                URL Gambar: <span style="font-style:italic">https://via.placeholder.com/600x400</span>
+              </div>
+            </div>
+
+            <div class="action-buttons" style="margin-top:20px; justify-content:space-between">
+              <button class="btn" style="flex:1" onclick="alert('Draft berhasil disimpan!')">Simpan Draft</button>
+              <button class="btn" style="flex:1; background:#4CAF50" onclick="alert('Blog diterbitkan!')">Terbitkan</button>
+            </div>
+            
+          </div>
+        </section>
+        
+        <section id="page-admin" class="page-content">
+          <div class="card">
+            <h3 style="margin:0;color:var(--green-700)">Admin Management</h3>
+            <p class="muted">Halaman untuk mengelola akun-akun admin.</p>
+          </div>
+        </section>
+        <section id="page-members" class="page-content">
+          <div class="card">
+            <h3 style="margin:0;color:var(--green-700)">Member Management</h3>
+            <p class="muted">Halaman untuk melihat dan mengelola akun-akun member/user.</p>
+          </div>
+        </section>
+        <section id="page-settings" class="page-content">
+          <div class="card">
+            <h3 style="margin:0;color:var(--green-700)">Settings</h3>
+            <p class="muted">Halaman untuk konfigurasi umum dashboard.</p>
+          </div>
+        </section>
+
+      </main>
+
+    </div>
+
+  </div>
+
+  <script>
+    const loginWrapper = document.getElementById('login-wrapper');
+    const dashboardWrapper = document.getElementById('dashboard-wrapper');
+    const pageContents = document.querySelectorAll('.page-content');
+    const navLinks = document.querySelectorAll('.nav-link');
+    const pageHeading = document.getElementById('page-heading');
+    const sidebar = document.querySelector('.sidebar');
+    const hamburger = document.querySelector('.hamburger');
+
+    function doLogin() {
+      // Simulasi login sukses
+      loginWrapper.classList.remove('active');
+      dashboardWrapper.classList.add('active');
+    }
+
+    function doLogout() {
+      // Simulasi logout
+      dashboardWrapper.classList.remove('active');
+      loginWrapper.classList.add('active');
+      // Tutup sidebar jika sedang terbuka
+      sidebar.classList.remove('open');
+    }
+
+    function openPage(event, pageId) {
+      if (event) {
+        event.preventDefault(); // Mencegah link pindah halaman
+      }
+
+      // Hapus kelas 'active' dari semua konten halaman dan link navigasi
+      pageContents.forEach(content => content.classList.remove('active'));
+      navLinks.forEach(link => link.classList.remove('active'));
+
+      // Tampilkan halaman yang diminta
+      const targetPage = document.getElementById('page-' + pageId);
+      if (targetPage) {
+        targetPage.classList.add('active');
+        
+        // Update heading utama
+        const link = document.querySelector(`.nav-link[data-page="${pageId}"]`);
+        if (link) {
+          link.classList.add('active');
+          pageHeading.textContent = link.textContent;
+        } else if (pageId === 'product-detail' || pageId === 'blog-detail') {
+          // Kasus halaman detail yang tidak ada di nav
+          pageHeading.textContent = pageId === 'product-detail' ? 'Detail Produk' : 'Detail Blog';
+        }
+      }
+      
+      // Tutup sidebar di tampilan mobile setelah navigasi
+      sidebar.classList.remove('open');
+    }
+
+    // Toggle sidebar (untuk mobile)
+    hamburger.addEventListener('click', () => {
+      sidebar.classList.toggle('open');
+    });
+
+    // Panggil openPage pertama kali untuk memastikan Dashboard aktif
+    document.addEventListener('DOMContentLoaded', () => {
+      // Sembunyikan dashboard dan tampilkan login sebagai default
+      dashboardWrapper.classList.remove('active');
+      loginWrapper.classList.add('active');
+      
+      // Jika ingin langsung masuk ke dashboard untuk testing, hapus baris di atas
+      // dan uncomment baris di bawah:
+      // openPage(null, 'dashboard'); 
+      // loginWrapper.classList.remove('active');
+      // dashboardWrapper.classList.add('active');
+    });
+  </script>
+</body>
+</html>
